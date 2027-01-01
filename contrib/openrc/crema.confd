@@ -1,0 +1,8 @@
+# /etc/conf.d/crema: settings for the crema display manager service.
+
+# The greetd binary, and the greetd configuration Crema uses.
+#greetd_bin="/usr/bin/greetd"
+#crema_config="/etc/crema/greetd.toml"
+
+# Where greetd's own output goes. (The greeter's log is /var/cache/crema/greeter.log.)
+#crema_log="/var/log/crema-greetd.log"

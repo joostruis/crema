@@ -1,0 +1,50 @@
+{
+  "name": "Mocaccino Dark",
+  "colors": {
+    "bg_top": "#1B1511",
+    "bg_bottom": "#0F0B09",
+    "surface": "#2A211CE6",
+    "surface_hover": "#382C25",
+    "border": "#4A3A30",
+    "text": "#F2E5D5",
+    "text_muted": "#A8978A",
+    "accent": "#C5A078",
+    "accent_hover": "#D4B48C",
+    "accent_text": "#1B1511",
+    "field_bg": "#1B1511",
+    "field_focus": "#C5A078",
+    "danger": "#E5736B"
+  },
+  "shape": {
+    "card_radius": 24.0,
+    "control_radius": 14.0
+  },
+  "font": {
+    "family": [
+      "Inter",
+      "Noto Sans",
+      "DejaVu Sans",
+      "Liberation Sans",
+      "Cantarell",
+      "Roboto",
+      "Open Sans",
+      "Ubuntu"
+    ],
+    "base_size": 14.0,
+    "clock_size": 72.0
+  },
+  "layout": {
+    "card_width": 420.0,
+    "avatar_size": 88.0
+  },
+  "clock": {
+    "time_format": "%H:%M",
+    "date_format": null
+  },
+  "background": {
+    "image": null,
+    "fit": "cover",
+    "tint": "#0F0B0966"
+  },
+  "brand": "MocaccinoOS"
+}

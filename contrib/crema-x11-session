@@ -1,0 +1,122 @@
+#!/bin/sh
+# Starts an X11 session under greetd, which has no X support of its own: an X server on the session's VT with
+# an authority cookie only this user can read, and the session command as its only X client.
+#
+#   crema-x11-session <session command> [arguments...]
+#
+# Crema puts this in front of the command of every X11 session (xsessions/*.desktop). It needs xinit, xauth and
+# mcookie (util-linux), and an Xorg that can run without root under logind (-keeptty on the session's VT).
+#
+# Environment (all optional; the last four are test hooks):
+#   CREMA_XINIT, CREMA_XAUTH, CREMA_MCOOKIE         programs to use instead of xinit, xauth, mcookie
+#   CREMA_X11_SOCKET_DIR (/tmp/.X11-unix), CREMA_X11_LOCK_PREFIX (/tmp/.X)    where a taken display shows
+
+if [ $# -lt 1 ]; then
+    echo "usage: crema-x11-session <session command> [arguments...]" >&2
+    exit 2
+fi
+
+xinit=${CREMA_XINIT:-xinit}
+xauth=${CREMA_XAUTH:-xauth}
+mcookie=${CREMA_MCOOKIE:-mcookie}
+sock_dir=${CREMA_X11_SOCKET_DIR:-/tmp/.X11-unix}
+lock_prefix=${CREMA_X11_LOCK_PREFIX:-/tmp/.X}
+
+# xinit only treats its first argument as a program when it is a path, so find the absolute path of the client.
+case "$1" in
+    -*) echo "crema-x11-session: $1 is not a command" >&2; exit 2 ;;
+esac
+client=$(command -v "$1") || {
+    echo "crema-x11-session: $1: command not found" >&2
+    exit 127
+}
+case "$client" in
+    /*) ;;
+    *) echo "crema-x11-session: $1 is not a program on PATH" >&2; exit 127 ;;
+esac
+shift
+
+for tool in "$xinit" "$xauth" "$mcookie"; do
+    if ! command -v "$tool" >/dev/null 2>&1; then
+        echo "crema-x11-session: $tool is not installed (needs xinit, xauth and mcookie)" >&2
+        exit 127
+    fi
+done
+
+# The first display number nobody uses.
+display=0
+while [ -e "$sock_dir/X$display" ] || [ -e "${lock_prefix}${display}-lock" ]; do
+    display=$((display + 1))
+    if [ "$display" -ge 64 ]; then
+        echo "crema-x11-session: no free X display" >&2
+        exit 1
+    fi
+done
+
+# A fresh authority file (mktemp: private, and safe even when it has to live in /tmp) with one random cookie.
+# Temporarily tighten umask to 077 so the file and any xauth lock/temp files stay private, then restore
+# it so the X11 session itself keeps its inherited umask.
+old_umask=$(umask)
+umask 077
+auth_dir=${XDG_RUNTIME_DIR:-/tmp}
+XAUTHORITY=$(mktemp "$auth_dir/crema-xauth.XXXXXX") || {
+    umask "$old_umask"
+    echo "crema-x11-session: cannot create an authority file in $auth_dir" >&2
+    exit 1
+}
+chmod 600 "$XAUTHORITY" 2>/dev/null || {
+    rm -f "$XAUTHORITY"
+    umask "$old_umask"
+    echo "crema-x11-session: cannot set permissions on $XAUTHORITY" >&2
+    exit 1
+}
+export XAUTHORITY
+
+cleanup() {
+    [ -n "${XAUTHORITY:-}" ] && rm -f "$XAUTHORITY"
+}
+trap cleanup EXIT
+
+cookie=$("$mcookie" 2>/dev/null)
+if [ -z "$cookie" ] || ! "$xauth" -q -f "$XAUTHORITY" add ":$display" . "$cookie"; then
+    umask "$old_umask"
+    echo "crema-x11-session: cannot create an X authority cookie" >&2
+    exit 1
+fi
+chmod 600 "$XAUTHORITY" 2>/dev/null || {
+    umask "$old_umask"
+    echo "crema-x11-session: cannot set permissions on $XAUTHORITY" >&2
+    exit 1
+}
+umask "$old_umask"
+
+# On the session's own VT (logind hands Xorg the devices, so no root is needed).
+vt=
+case "${XDG_VTNR:-}" in
+    '' | *[!0-9]*) ;;
+    *) vt=$XDG_VTNR ;;
+esac
+
+pid=
+terminated=
+forward_signal() {
+    terminated=$1
+    [ -n "$pid" ] && kill -TERM "$pid" 2>/dev/null
+}
+trap 'forward_signal 143' TERM
+trap 'forward_signal 130' INT
+trap 'forward_signal 129' HUP
+
+if [ -n "$vt" ]; then
+    "$xinit" "$client" "$@" -- ":$display" "vt$vt" -keeptty -auth "$XAUTHORITY" -nolisten tcp &
+else
+    "$xinit" "$client" "$@" -- ":$display" -auth "$XAUTHORITY" -nolisten tcp &
+fi
+pid=$!
+wait "$pid"
+status=$?
+if [ -n "$terminated" ]; then
+    wait "$pid" 2>/dev/null
+    exit "$terminated"
+fi
+exit "$status"

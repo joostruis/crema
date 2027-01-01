@@ -1,0 +1,17 @@
+# greetd configuration for Crema. Used by the crema service: greetd --config /etc/crema/greetd.toml
+# The system's /etc/greetd/config.toml is not involved.
+#
+# contrib/dev-install.sh --with-service fills in @BINDIR@ and @GREETER_USER@.
+
+[general]
+# greetd starts [initial_session] (autologin, see crema-autologin) only while this file does not exist yet, and
+# creates it. Under /run it means once per boot, and independently of a system greetd.service.
+runfile = "/run/crema-greetd.run"
+
+[terminal]
+# The VT the greeter runs on. Keep it in step with the getty@tty7 lines in crema.service.
+vt = 7
+
+[default_session]
+command = "@BINDIR@/crema-greeter-session"
+user = "@GREETER_USER@"

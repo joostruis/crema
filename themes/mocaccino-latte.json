@@ -1,0 +1,19 @@
+{
+  "name": "Mocaccino Latte",
+  "colors": {
+    "bg_top": "#F6EEE4",
+    "bg_bottom": "#E8D9C6",
+    "surface": "#FFFFFFD9",
+    "surface_hover": "#F1E6D8",
+    "border": "#D8C5AE",
+    "text": "#2B1E16",
+    "text_muted": "#7A6757",
+    "accent": "#8B5E3C",
+    "accent_hover": "#9C6B46",
+    "accent_text": "#FFF8EF",
+    "field_bg": "#FFFBF5",
+    "field_focus": "#8B5E3C",
+    "danger": "#B3402F"
+  },
+  "brand": "MocaccinoOS"
+}

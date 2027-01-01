@@ -1,0 +1,20 @@
+// Lets Crema's greeter user use the Sleep, Restart and Shut down buttons.
+//
+// Without a rule like this polkit asks for an administrator password, which a login screen cannot
+// give, and the buttons fail. The "-multiple-sessions" actions matter too: logind uses them as soon as
+// anybody else is logged in (an SSH session is enough).
+//
+// Installed by `contrib/dev-install.sh --with-polkit`; @GREETER_USER@ is replaced by the greeter user.
+polkit.addRule(function(action, subject) {
+    var allowed = [
+        "org.freedesktop.login1.power-off",
+        "org.freedesktop.login1.power-off-multiple-sessions",
+        "org.freedesktop.login1.reboot",
+        "org.freedesktop.login1.reboot-multiple-sessions",
+        "org.freedesktop.login1.suspend",
+        "org.freedesktop.login1.suspend-multiple-sessions"
+    ];
+    if (subject.user == "@GREETER_USER@" && allowed.indexOf(action.id) >= 0) {
+        return polkit.Result.YES;
+    }
+});

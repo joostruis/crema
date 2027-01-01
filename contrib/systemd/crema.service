@@ -1,0 +1,34 @@
+# Crema as the display manager: runs greetd with Crema's own configuration (/etc/crema/greetd.toml), so the
+# system's /etc/greetd/config.toml stays untouched. This is the approach cosmic-greeter takes.
+#
+# Install as /etc/systemd/system/crema.service (administrator) or /usr/lib/systemd/system/crema.service (package).
+#
+#   systemctl disable greetd      # if that was your display manager
+#   systemctl enable crema        # crema.service becomes display-manager.service
+#
+# The VT set in /etc/crema/greetd.toml (7 by default) must match the getty lines below.
+
+[Unit]
+Description=Crema display manager (greetd)
+After=systemd-user-sessions.service plymouth-quit-wait.service
+After=getty@tty7.service
+Conflicts=getty@tty7.service
+# One display manager at a time: starting this one stops greetd's own service, and the other way round.
+Conflicts=greetd.service
+# Five failures within 30 seconds stop the restarts. (crema-greeter-session falls back to the text greeter
+# when the graphical one fails, which normally prevents this.)
+StartLimitBurst=5
+StartLimitIntervalSec=30
+
+[Service]
+Type=idle
+ExecStart=greetd --config /etc/crema/greetd.toml
+IgnoreSIGPIPE=no
+SendSIGHUP=yes
+TimeoutStopSec=30s
+KeyringMode=shared
+Restart=always
+RestartSec=1
+
+[Install]
+Alias=display-manager.service

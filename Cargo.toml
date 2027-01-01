@@ -1,0 +1,32 @@
+[package]
+name = "crema"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100"
+license = "GPL-3.0-or-later"
+description = "Crema: a Wayland-native, desktop-independent display manager for MocaccinoOS"
+
+[lib]
+name = "crema_core"
+path = "src/lib.rs"
+
+[[bin]]
+name = "crema-greeter"
+path = "src/main.rs"
+
+[dependencies]
+# Pre-1.0 toolkit: exact pins, and bump both together (gpui_platform requires the matching gpui).
+gpui = "=0.3.0"
+gpui_platform = { version = "=0.3.0", features = ["wayland"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+zeroize = "1"
+chrono = { version = "0.4", default-features = false, features = ["std", "clock"] }
+greetd_ipc = { version = "0.10", features = ["sync-codec"] }
+log = "0.4"
+toml = "0.9"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = "symbols"

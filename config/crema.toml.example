@@ -1,0 +1,53 @@
+# Crema configuration. Install as /etc/crema/crema.toml (or point CREMA_CONFIG at it).
+#
+# Every key is optional; the values below are the defaults. An unknown key rejects the
+# whole file (logged as an error, defaults are used) so typos don't go unnoticed.
+
+[greeter]
+# JSON theme to use. Default: /etc/crema/theme.json if it exists, else the built-in theme.
+# theme = "/usr/share/crema/themes/mocaccino-dark.json"
+# Under greetd: if no window has been drawn after this many seconds the greeter exits, and the
+# fallback greeter (see contrib/crema-greeter-session) takes over. 0 disables this.
+startup_timeout_secs = 20
+# Maximum seconds to wait for a greetd IPC reply (0 disables the read timeout).
+greetd_timeout_secs = 30
+# Language of the greeter, for example "nl" or "de_DE.UTF-8". By default it is detected from LC_ALL,
+# LC_MESSAGES or LANG, then /etc/locale.conf and /etc/env.d/02locale, then English. (The greeter
+# normally has no LANG of its own, so setting it here is the reliable way.)
+# locale = "nl_NL.UTF-8"
+# Extra UI translations: one <language>.json per language (see docs/localization.md).
+locale_dir = "/usr/share/crema/locales"
+
+[sessions]
+# Directories scanned for Wayland sessions (.desktop files). Earlier entries win for the same id.
+dirs = ["/usr/local/share/wayland-sessions", "/usr/share/wayland-sessions"]
+# Directories scanned for X11 sessions. Their ids start with "x11:" (a Wayland and an X11 session may share a file name).
+x11_dirs = ["/usr/local/share/xsessions", "/usr/share/xsessions"]
+# The program that starts an X server for an X11 session. Default: crema-x11-session next to crema-greeter.
+# x11_wrapper = "/usr/local/bin/crema-x11-session"
+# Session id (file name without .desktop) preselected when nothing is remembered for the user.
+# default = "plasma"
+
+[users]
+# Usernames that are never shown in the greeter.
+hide = []
+
+[state]
+# Where the last user and session are remembered. Must be writable by the greeter user.
+dir = "/var/cache/crema"
+
+[power]
+# Override the commands behind the power buttons, as argv arrays (never run through a shell).
+# sleep = ["loginctl", "suspend"]
+# restart = ["loginctl", "reboot"]
+# shutdown = ["loginctl", "poweroff"]
+
+[logging]
+# off, error, warn, info, debug or trace
+level = "info"
+# Level for dependencies (GPUI, zbus, wgpu, ...). They are chatty at info, so the default is warn.
+dependencies = "warn"
+# Log file. Under greetd the greeter's output does not reach the journal, so by default it is written to
+# greeter.log in the state directory (the previous run is kept as greeter.log.1). Set a path to choose
+# another place, or "" to switch the file off.
+# file = "/var/cache/crema/greeter.log"

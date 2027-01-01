@@ -1,0 +1,75 @@
+#!/bin/sh
+# Crema greetd session: run the graphical greeter inside Cage, and fall back to greetd's text greeter
+# when that fails, so a broken graphical greeter can never lock you out of the machine.
+#
+#   Cage exit status 0  -> Crema ran and started a session; nothing more to do.
+#   anything else       -> Crema, Cage or the GPU stack failed (Cage passes the greeter's exit status
+#                          through, and reports 128+N when the greeter died from signal N).
+#                          The text greeter takes over the same VT.
+#
+# Environment (all optional):
+#   CREMA_GREETER        greeter binary                              (default: crema-greeter)
+#   CREMA_CAGE_ARGS      options for cage, split on whitespace       (default: -s, which allows VT switching)
+#   CREMA_FALLBACK       fallback greeter program                    (default: agreety)
+#   CREMA_FALLBACK_CMD   command the fallback login starts           (default: /bin/sh)
+#   LIBSEAT_BACKEND      seat backend for cage (seatd, logind, ...); see below for the default
+#   CREMA_CAGE_LOG       file for cage's own output                  (default: /var/cache/crema/cage.log;
+#                        set it to an empty value to leave that output on the console)
+
+greeter=${CREMA_GREETER:-crema-greeter}
+fallback=${CREMA_FALLBACK:-agreety}
+fallback_cmd=${CREMA_FALLBACK_CMD:-/bin/sh}
+
+# libseat (inside cage) tries seatd first and logs two errors when no seatd is running, before it falls back to
+# logind. On a systemd system without a seatd socket, logind provides the seat, so go there directly.
+# A LIBSEAT_BACKEND you set yourself always wins. (CREMA_SYSTEMD_DIR and CREMA_SEATD_SOCK are test hooks.)
+systemd_dir=${CREMA_SYSTEMD_DIR:-/run/systemd/system}
+seatd_sock=${CREMA_SEATD_SOCK:-/run/seatd.sock}
+if [ -z "${LIBSEAT_BACKEND:-}" ] && [ -d "$systemd_dir" ] && [ ! -e "$seatd_sock" ]; then
+    LIBSEAT_BACKEND=logind
+    export LIBSEAT_BACKEND
+fi
+
+# Cage and wlroots print a lot (DRM modes, EGL, libseat). Keep that off the console, where it would bury the
+# failure message below, and in a file instead (the previous run is kept as .1). If the file cannot be created,
+# cage simply writes to the console as before.
+cage_log=${CREMA_CAGE_LOG-/var/cache/crema/cage.log}
+log_started=
+if [ -n "$cage_log" ]; then
+    if [ -f "$cage_log" ]; then mv -f "$cage_log" "$cage_log.1" 2>/dev/null; fi
+    if (umask 077; : >"$cage_log") 2>/dev/null; then
+        log_started=1
+    fi
+fi
+
+pid=
+stopping=
+
+# greetd stops us with a signal (shutdown, or the session ending): pass it to cage, and don't fall back.
+trap 'stopping=1; [ -n "$pid" ] && kill -TERM "$pid" 2>/dev/null' TERM INT HUP
+
+# shellcheck disable=SC2086  # CREMA_CAGE_ARGS is meant to be split into words
+if [ -n "$log_started" ]; then
+    cage ${CREMA_CAGE_ARGS:--s} -- "$greeter" >>"$cage_log" 2>&1 &
+else
+    cage ${CREMA_CAGE_ARGS:--s} -- "$greeter" &
+fi
+pid=$!
+wait "$pid"
+status=$?
+
+if [ -n "$stopping" ]; then
+    wait "$pid" 2>/dev/null # reap it
+    exit 143
+fi
+trap - TERM INT HUP
+
+if [ "$status" -eq 0 ]; then
+    exit 0
+fi
+
+printf '\ncrema: the graphical greeter failed (status %s), starting the text greeter\n' "$status" >&2
+if [ -n "$log_started" ]; then
+    printf 'crema: details are in %s\n' "$cage_log" >&2
+fi
+exec "$fallback" --cmd "$fallback_cmd"

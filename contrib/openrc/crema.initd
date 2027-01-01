@@ -1,0 +1,36 @@
+#!/sbin/openrc-run
+# Crema as the display manager: runs greetd with Crema's own configuration, so the system's
+# /etc/greetd/config.toml stays untouched. Settings live in /etc/conf.d/crema.
+#
+#   rc-update del greetd default     # if that was your display manager
+#   rc-update add crema default
+
+description="Crema display manager (greetd)"
+
+greetd_bin="${greetd_bin:-/usr/bin/greetd}"
+crema_config="${crema_config:-/etc/crema/greetd.toml}"
+crema_log="${crema_log:-/var/log/crema-greetd.log}"
+
+supervisor=supervise-daemon
+command="${greetd_bin}"
+command_args="--config ${crema_config}"
+output_log="${crema_log}"
+error_log="${crema_log}"
+
+# Like Restart=always in the systemd unit: respawn quickly, give up after 5 failures within 30 seconds.
+respawn_delay=1
+respawn_max=5
+respawn_period=30
+
+depend() {
+	need localmount
+	use logger elogind seatd dbus udev
+	after bootmisc
+}
+
+start_pre() {
+	if [ ! -r "${crema_config}" ]; then
+		eerror "${crema_config} is missing: run contrib/dev-install.sh --with-service, or fill in contrib/greetd/crema-greetd.toml.in"
+		return 1
+	fi
+}

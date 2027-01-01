@@ -1,0 +1,12 @@
+{
+  "name": "Mocaccino Wallpaper",
+  "background": {
+    "image": "wallpapers/crema.jpg",
+    "fit": "cover",
+    "tint": "#0F0B0959",
+    "artist": "Joost Ruis",
+    "artist_url": "https://mocaccino.org",
+    "license": "CC-BY-SA-4.0"
+  },
+  "brand": "MocaccinoOS"
+}

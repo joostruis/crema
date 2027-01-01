@@ -1,0 +1,50 @@
+{
+  "name": "Gentoo Tyrian",
+  "colors": {
+    "bg_top": "#1B1528",
+    "bg_bottom": "#0D0A14",
+    "surface": "#2A2140E6",
+    "surface_hover": "#3A2F55",
+    "border": "#4A3C6B",
+    "text": "#EDEBF7",
+    "text_muted": "#A9A3C2",
+    "accent": "#7D63C4",
+    "accent_hover": "#8F76D6",
+    "accent_text": "#FFFFFF",
+    "field_bg": "#211A30",
+    "field_focus": "#938AD9",
+    "danger": "#D9534F"
+  },
+  "shape": {
+    "card_radius": 24.0,
+    "control_radius": 14.0
+  },
+  "font": {
+    "family": [
+      "Inter",
+      "Noto Sans",
+      "DejaVu Sans",
+      "Liberation Sans",
+      "Cantarell",
+      "Roboto",
+      "Open Sans",
+      "Ubuntu"
+    ],
+    "base_size": 14.0,
+    "clock_size": 72.0
+  },
+  "layout": {
+    "card_width": 420.0,
+    "avatar_size": 88.0
+  },
+  "clock": {
+    "time_format": "%H:%M",
+    "date_format": null
+  },
+  "background": {
+    "image": null,
+    "fit": "cover",
+    "tint": "#0D0A1466"
+  },
+  "brand": "Gentoo"
+}
